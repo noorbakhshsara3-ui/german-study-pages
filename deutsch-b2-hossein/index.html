@@ -796,8 +796,8 @@ function lessonProg(M,n){var ds=M.days.filter(function(d){return d.n===n&&!d.lt&
 /* ---------- persistence ---------- */
 function setSync(kind,text){var el=document.getElementById("sync");el.innerHTML='<span class="dot '+kind+'"></span><span>'+esc(text)+"</span>"}
 function patch(p,at){
-  p=withLog(p,at);
-  S=merge(S,p); pending=merge(pending,p); cache(); render(); flush(); if(!(p.settings&&(p.settings.gsLast||p.settings.gsAuto!=null)&&Object.keys(p).length===1))gsSchedule();
+  p=withLog(p,at);hubStamp(p);
+  S=merge(S,p); pending=merge(pending,p); cache(); render(); flush(); if(!(p.settings&&(p.settings.gsLast||p.settings.gsAuto!=null)&&Object.keys(p).length===1))gsSchedule();hubSchedule();
 }
 function flush(){
   if(!docRef){setSync("local","فقط روی همین دستگاه");return}
@@ -816,7 +816,7 @@ function flush(){
   });
 }
 function applyWQ(list){WQ.forEach(function(o){var i=list.findIndex(function(x){return x.id===o.id});if(o.op==="delete"){if(i>=0)list.splice(i,1)}else if(o.op==="set"){if(i>=0)list[i]=Object.assign({id:o.id},o.body);else list.push(Object.assign({id:o.id},o.body))}else if(i>=0){list[i]=Object.assign({},list[i],o.body)}});return list}
-function wq(o){WQ.push(o);cache();render();procWQ();gsSchedule()}
+function wq(o){WQ.push(o);cache();render();procWQ();gsSchedule();hubSchedule()}
 function procWQ(){
   if(!weakCol){if(WQ.length&&mode!=="db")setSync("local","فقط روی همین دستگاه");return}
   if(wqBusy||!WQ.length)return;
@@ -1863,7 +1863,7 @@ function screenStats(M){
   h+='<label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s-calm"'+(calmOn()?" checked":"")+' style="width:auto"> 😌 حالت آرام: صفحه‌ی امروز ساده (حداکثر ۵ قدم، یک یادآوری، بقیه در «جزئیات بیشتر»)</label>';
   h+='<label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s-phase"'+(phaseOn()?" checked":"")+' style="width:auto"> 🧭 تقسیم وقت مرحله‌ای (پیشنهاد علمی)</label>'+(phaseOn()?phaseTable()+'<p class="small muted" style="margin:6px 0 0">برای تنظیم دستی دقیقه‌ها، این گزینه را خاموش کن.</p>':"");
   if(!phaseOn())h+='<label class="f">دقیقه‌ی برنامه‌ریزی‌شده‌ی هر مهارت</label><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">'+SKA.map(function(s,k){return'<div><div class="small muted" style="text-align:center">'+s.e+'</div><input type="number" min="0" max="180" step="5" data-plan="'+k+'" value="'+plan()[k]+'" aria-label="'+esc(s.name)+'"></div>'}).join("")+"</div>";
-  h+='</div>'+gsCardHTML().replace(/<\/div>$/,"")+'</div><h2>📦 پشتیبان‌گیری و بازگردانی</h2><div class="card"><p class="small muted" style="margin:0 0 10px">یک فایل از همه‌ی داده‌هایت (دقیقه‌ها، نقاط ضعف، موضوع درس‌ها و تنظیمات) روی دستگاهت ذخیره کن تا پیشرفتت به هیچ پلنی وابسته نباشد. آخرین پشتیبان: <strong>'+(S.settings.lastBackup?dm(parseD(S.settings.lastBackup)):"هنوز نگرفته‌ای")+'</strong></p><div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn primary sm" data-a="backup">📦 دانلود فایل پشتیبان</button><label class="btn ghost sm" style="cursor:pointer">📂 بازگردانی از فایل<input id="restore-file" type="file" accept=".json,application/json,text/plain" style="display:none"></label><button class="btn ghost sm" data-a="pasterestore">📋 بازگردانی با متن</button></div>';
+  h+='</div>'+hubCardHTML()+gsCardHTML().replace(/<\/div>$/,"")+'</div><h2>📦 پشتیبان‌گیری و بازگردانی</h2><div class="card"><p class="small muted" style="margin:0 0 10px">یک فایل از همه‌ی داده‌هایت (دقیقه‌ها، نقاط ضعف، موضوع درس‌ها و تنظیمات) روی دستگاهت ذخیره کن تا پیشرفتت به هیچ پلنی وابسته نباشد. آخرین پشتیبان: <strong>'+(S.settings.lastBackup?dm(parseD(S.settings.lastBackup)):"هنوز نگرفته‌ای")+'</strong></p><div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn primary sm" data-a="backup">📦 دانلود فایل پشتیبان</button><label class="btn ghost sm" style="cursor:pointer">📂 بازگردانی از فایل<input id="restore-file" type="file" accept=".json,application/json,text/plain" style="display:none"></label><button class="btn ghost sm" data-a="pasterestore">📋 بازگردانی با متن</button></div>';
   h+='<p class="small muted" style="margin-top:12px">'+(mode==="db"?"✅ داده‌ها در حساب claude.ai تو ذخیره می‌شوند و روی همه‌ی دستگاه‌هایت یکی هستند.":"⚠️ الان فقط روی همین دستگاه ذخیره می‌شود. برای همگام‌سازی، برنامه را از داخل claude.ai باز کن.")+"</p></div>";
   h+='<h2>📘 روش مطالعه</h2><div class="card small">'+["🔁 تکرار با فاصله: «مرور» هر روز یکی از درس‌های ۱، ۳ یا ۷ درس قبل را برمی‌گرداند.","💡 یادآوری فعال: اول از حفظ بگو یا بنویس، بعد کتاب را چک کن.","⏸️ بعد از هر بخش ۵ تا ۱۰ دقیقه استراحت بدون گوشی.","🛟 روز حداقلی: روزهای سخت فقط ۴۵ دقیقه 🗣️ Sprechen. هیچ‌وقت دو روز پشت سر هم صفر نشو.","⚓ لنگر ثابت: «بعد از صبحانه، اول 🗣️ Sprechen.»","📒 هر غلطی که در Sprechen تصحیح شد را در نقاط ضعف همان درس ثبت کن.","🌙 ۱۰ دقیقه فلش‌کارت سبک قبل از خواب."].map(function(t){return'<div class="hl" style="grid-template-columns:1fr">'+esc(t)+"</div>"}).join("")+"</div>";
   return h;
@@ -2145,6 +2145,9 @@ document.addEventListener("click",function(ev){
     if(!ask("ادامه‌ی برنامه از "+WD[D.getDay()]+" "+dm(D)+" دوباره چیده شود؟\nکارهای انجام‌شده سر جایشان می‌مانند. پایان جدید: "+dm(end)+" "+end.getFullYear(),function(){t.click()}))return;
     patch({settings:Mx.pos===0?{start:ymd(D),breaks:[]}:{breaks:nb}});ui.rp=null;celebrate("برنامه دوباره چیده شد",false);toast("ادامه از "+dm(D)+" · پایان جدید: "+dm(end));return}
   if(a==="notifask"){notifPanel();return}
+  if(a==="hubsync"){hubSync("manual");return}
+  if(a==="hubtok"){var ht=((document.getElementById("hub-tok")||{}).value||"").trim();if(!ht){toast("توکن را بچسبان.");return}try{localStorage.setItem(HUB.tokKey,ht)}catch(e){}hubS.msg="";hubInit2();hubSync("manual");return}
+  if(a==="hubtokdel"){try{localStorage.removeItem(HUB.tokKey)}catch(e){}hubS.ok=null;hubS.msg="";render();return}
   if(a==="notifreq"){notifAsk();setTimeout(notifPanel,700);return}
   if(a==="notiftest"){toast(showNote("🔔 آزمایش اعلان","اگر این را می‌بینی، اعلان کار می‌کند.","pomo-test")?"اعلان آزمایشی فرستاده شد":"ارسال اعلان ممکن نشد");return}
   if(a==="alarmtest"){unlockAudio();alarmStart("🔊 آزمایش هشدار","اینطوری هنگام پایان پومودورو صدا می‌دهد.",2);return}
@@ -2314,6 +2317,113 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)rend
 try{if(!S.settings.mig2&&!window.claude){var RL=hereApply(4,2,"2026-11-21");
   if(RL){var cl3={},oc=S.settings.closed||{};Object.keys(oc).forEach(function(k){if(+k<RL.fi&&oc[k])cl3[k]=1});Object.keys(RL.cl).forEach(function(k){if(RL.cl[k])cl3[k]=1});
     S.settings=Object.assign({},S.settings,{closed:cl3,breaks:RL.nb,heavy:RL.hv,mig2:"gh-replan-2026-11-20"});S.timer=null;LAYC={k:null,v:null};layout();cache()}}}catch(eRL){}
+/* ===== HUB SYNC: one JSON file in GitHub is the shared source for every device (Claude app, GitHub page, phone, laptop) ===== */
+var HUB={owner:"noorbakhshsara3-ui",repo:"claude-projects",path:"sync/hossein-state.json",ref:"main",tokKey:"deutsch-b2-hubtoken"};
+var HUBNOISE=["gsLast","gsAuto","wake","alarm","notify","notifAsked","mig","mig2","mig3","mig4","lastBackup","ttsRate","theme","skin","_ts"];
+var hubS={busy:false,ok:null,msg:"",last:0,t:0,again:false,n:0,poll:0};
+var hubApplying=false;
+function hubTok(){try{return localStorage.getItem(HUB.tokKey)||""}catch(e){return""}}
+function hubKind(){return(window.claude&&window.claude.use)?"mcp":(hubTok()?"gh":"")}
+function hubIsObj(x){return x&&typeof x==="object"&&!Array.isArray(x)}
+function hubCanon(o){if(Array.isArray(o))return"["+o.map(hubCanon).join(",")+"]";if(hubIsObj(o))return"{"+Object.keys(o).sort().map(function(k){return JSON.stringify(k)+":"+hubCanon(o[k])}).join(",")+"}";return JSON.stringify(o===undefined?null:o)}
+function hubStamp(p){if(hubApplying||!p||!p.settings)return;var real=Object.keys(p.settings).some(function(k){return HUBNOISE.indexOf(k)<0});if(real)p.settings._ts=Date.now()}
+/* local state in hub shape (settings kept whole; noisy keys are stripped only when writing the file) */
+function hubSnap(){var s=clone(S);return{S:{minutes:s.minutes||{},log:s.log||{},sess:s.sess||{},chk:s.chk||{},cards:s.cards||{},man:s.man||{},topics:s.topics||{},mocks:s.mocks||[],settings:s.settings||{}},W:applyWQ(clone(W))}}
+function hubOut(m){var o=clone(m);var st=o.S.settings||{};HUBNOISE.forEach(function(k){if(k!=="_ts")delete st[k]});o.S.settings=st;o.v=1;return o}
+function hubClean(o){if(Array.isArray(o))return o.map(hubClean);if(hubIsObj(o)){var r={};Object.keys(o).forEach(function(k){var v=hubClean(o[k]);if(v===null||(hubIsObj(v)&&!Object.keys(v).length))return;r[k]=v});return r}return o}
+function hubCore(m){var o=hubOut(m);return hubCanon(hubClean({S:o.S,W:o.W}))}
+function hubMax(a,b){
+  if(hubIsObj(a)||hubIsObj(b)){var A=hubIsObj(a)?a:{},B=hubIsObj(b)?b:{},o={};Object.keys(A).concat(Object.keys(B)).forEach(function(k){if(k in o)return;o[k]=(k in A&&k in B)?hubMax(A[k],B[k]):clone(k in A?A[k]:B[k])});return o}
+  if(typeof a==="number"||typeof b==="number")return Math.max(+a||0,+b||0);
+  return a!=null?a:b}
+function hubMergeSess(a,b){var o={};var A=a||{},B=b||{};Object.keys(A).concat(Object.keys(B)).forEach(function(d){if(d in o)return;var x=A[d]||{},y=B[d]||{},r={};Object.keys(x).concat(Object.keys(y)).forEach(function(id){if(id in r)return;var u=x[id],v=y[id];r[id]=!u?clone(v):!v?clone(u):((+v.m||0)>(+u.m||0)?clone(v):clone(u))});o[d]=r});return o}
+function hubMerge(L,R){
+  var a=L.S,b=R.S||{},m={};
+  ["minutes","log","man","chk"].forEach(function(k){m[k]=hubMax(a[k],b[k])});
+  m.sess=hubMergeSess(a.sess,b.sess);
+  m.cards={};var ck=Object.keys(a.cards||{}).concat(Object.keys(b.cards||{}));ck.forEach(function(id){if(id in m.cards)return;var u=(a.cards||{})[id],v=(b.cards||{})[id];m.cards[id]=!u?clone(v):!v?clone(u):((+v.b||0)>(+u.b||0)||((+v.b||0)===(+u.b||0)&&String(v.d||"")>String(u.d||"")))?clone(v):clone(u)});
+  m.topics=Object.assign({},b.topics||{});Object.keys(a.topics||{}).forEach(function(k){if(a.topics[k]||!(k in m.topics))m.topics[k]=a.topics[k]});
+  m.mocks=[];var seen={};(a.mocks||[]).concat(b.mocks||[]).forEach(function(x){var k=hubCanon(x);if(!seen[k]){seen[k]=1;m.mocks.push(clone(x))}});
+  var la=a.settings||{},lb=b.settings||{},remoteWins=hubIsObj(b.settings)&&(la._ts===undefined||(+lb._ts||0)>(+la._ts||0));
+  if(remoteWins){var st=clone(lb);HUBNOISE.forEach(function(k){if(k!=="_ts"&&k in la)st[k]=la[k]});m.settings=st}else m.settings=clone(la);
+  var w={};(L.W||[]).concat(R.W||[]).forEach(function(x){if(!x||!x.id)return;var u=w[x.id];if(!u||(+x.status||0)>(+u.status||0))w[x.id]=clone(x)});
+  return{S:m,W:Object.keys(w).map(function(k){return w[k]})}}
+/* what must be written locally so that local == merged (only differences) */
+function hubDiff(m,l,delMissing){
+  if(hubIsObj(m)){var o=null;Object.keys(m).forEach(function(k){var d=hubDiff(m[k],hubIsObj(l)?l[k]:undefined,delMissing);if(d!==undefined){o=o||{};o[k]=d}});
+    if(delMissing&&hubIsObj(l))Object.keys(l).forEach(function(k){if(!(k in m)&&l[k]!==null&&HUBNOISE.indexOf(k)<0){o=o||{};o[k]=null}});
+    return o===null?undefined:o}
+  return hubCanon(m)===hubCanon(l)?undefined:m}
+function hubB64e(s){return btoa(unescape(encodeURIComponent(s)))}
+function hubB64d(s){return decodeURIComponent(escape(atob(String(s).replace(/\s+/g,""))))}
+function hubJ(x){if(typeof x==="string"){try{return JSON.parse(x)}catch(e){}}return x}
+function hubFindNode(o,fn,d){d=d||0;o=hubJ(o);if(!o||typeof o!=="object"||d>9)return null;if(!Array.isArray(o)&&fn(o))return o;var ks=Object.keys(o);for(var i=0;i<ks.length;i++){var r=hubFindNode(o[ks[i]],fn,d+1);if(r)return r}return null}
+function hubErrText(res){var n=hubFindNode(res,function(x){return x.successful===false||(x.error&&typeof x.error==="string")});return n?String(n.error||n.message||"error"):""}
+async function hubGet(kind){
+  if(kind==="gh"){var r=await fetch("https://api.github.com/repos/"+HUB.owner+"/"+HUB.repo+"/contents/"+HUB.path+"?ref="+HUB.ref,{headers:{Authorization:"Bearer "+hubTok(),Accept:"application/vnd.github+json"},cache:"no-store"});
+    if(r.status===404)return{sha:"",text:null};if(r.status===401||r.status===403)throw{code:"auth"};if(!r.ok)throw{code:"http",status:r.status};
+    var j=await r.json();return{sha:j.sha,text:hubB64d(j.content)}}
+  var mcp=await window.claude.use("mcp");if(!mcp)throw{code:"unavailable"};
+  var res=await mcp.callTool("Composio","COMPOSIO_MULTI_EXECUTE_TOOL",{tools:[{tool_slug:"GITHUB_GET_REPOSITORY_CONTENT",arguments:{owner:HUB.owner,repo:HUB.repo,path:HUB.path,ref:HUB.ref}}],sync_response_to_workbench:false});
+  var pay=res&&res.payload!==undefined?res.payload:res;
+  var node=hubFindNode(pay,function(x){return typeof x.sha==="string"&&typeof x.content==="string"&&x.content.length>0});
+  if(node)return{sha:node.sha,text:hubB64d(node.content)};
+  var er=hubErrText(pay);if(/404|not found/i.test(er))return{sha:"",text:null};
+  throw{code:"tool_error",message:er||"پاسخ نامعتبر"}}
+async function hubPut(kind,text,sha){
+  var msg="Deutsch B2: sync "+new Date().toISOString().slice(0,16);
+  if(kind==="gh"){var body={message:msg,content:hubB64e(text),branch:HUB.ref};if(sha)body.sha=sha;
+    var r=await fetch("https://api.github.com/repos/"+HUB.owner+"/"+HUB.repo+"/contents/"+HUB.path,{method:"PUT",headers:{Authorization:"Bearer "+hubTok(),Accept:"application/vnd.github+json","Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(r.status===401||r.status===403)throw{code:"auth"};if(r.status===409||r.status===422)throw{code:"conflict"};if(!r.ok)throw{code:"http",status:r.status};return}
+  var mcp=await window.claude.use("mcp");if(!mcp)throw{code:"unavailable"};
+  var a={owner:HUB.owner,repo:HUB.repo,path:HUB.path,message:msg,content:hubB64e(text),branch:HUB.ref};if(sha)a.sha=sha;
+  var res=await mcp.callTool("Composio","COMPOSIO_MULTI_EXECUTE_TOOL",{tools:[{tool_slug:"GITHUB_CREATE_OR_UPDATE_FILE_CONTENTS",arguments:a}],sync_response_to_workbench:false});
+  var pay=res&&res.payload!==undefined?res.payload:res,er=hubErrText(pay);if(er){if(/409|422|sha|conflict/i.test(er))throw{code:"conflict"};throw{code:"tool_error",message:er}}}
+function hubErrMsg(e){var c=e&&e.code;
+  if(c==="auth")return"توکن GitHub معتبر نیست یا دسترسی ندارد.";
+  if(c==="conflict")return"همزمان دستگاه دیگری ذخیره کرد؛ دوباره امتحان می‌شود.";
+  if(c==="unavailable"||c==="not_granted"||c==="capability_disabled"||c==="server_not_connected")return"اتصال Composio/GitHub در این نما در دسترس نیست؛ اپ را از داخل claude.ai باز کن و اجازه بده.";
+  if(c==="blocked_by_policy")return"سیاست حساب اجازه‌ی این کار را نمی‌دهد.";
+  if(c==="server_unavailable"||c==="rate_limited")return"سرویس الان در دسترس نیست؛ چند دقیقه‌ی دیگر.";
+  if(c==="http")return"GitHub خطای "+(e.status||"")+" داد.";
+  if(c==="tool_error")return"خطا: "+String(e.message||"").slice(0,120);
+  return"همگام‌سازی انجام نشد ("+(c||(e&&e.message)||"نامشخص")+")."}
+function hubApplyPatch(p){hubApplying=true;try{S=merge(S,p);pending=merge(pending,p);cache();flush()}finally{hubApplying=false}}
+async function hubSync(why){
+  var kind=hubKind();if(!kind)return;
+  if(hubS.busy){hubS.again=true;return}
+  if(!SYNCED||navigator.onLine===false)return;
+  clearTimeout(hubS.t);hubS.busy=true;hubS.msg="در حال همگام‌سازی…";render();
+  try{
+    var r=await hubGet(kind),remote=r.text?JSON.parse(r.text):null,local=hubSnap(),merged=remote?hubMerge(local,remote):local;
+    if(remote&&!localStorage.getItem("deutsch-b2-before-hub")){try{localStorage.setItem("deutsch-b2-before-hub",JSON.stringify({S:S,W:W}))}catch(e){}}
+    var dS=hubDiff(merged.S,local.S,false),dSet=hubDiff(merged.S.settings,local.S.settings,true);
+    var p=dS||{};if(dSet)p.settings=dSet;else delete p.settings;
+    if(Object.keys(p).length)hubApplyPatch(p);
+    var have={};applyWQ(clone(W)).forEach(function(x){have[x.id]=x});
+    merged.W.forEach(function(x){var u=have[x.id];if(!u||(+x.status||0)>(+u.status||0)){var b=Object.assign({},x);delete b.id;wq({op:u?"update":"set",id:x.id,body:b})}});
+    var out=hubOut(merged);
+    if(!remote||hubCore(merged)!==hubCore({S:remote.S||{},W:remote.W||[]})){out.at=Date.now();out.dev=DEVID;await hubPut(kind,JSON.stringify(out),r.sha)}
+    hubS.ok=true;hubS.last=Date.now();hubS.msg="همگام شد ✓";hubS.n=0;
+  }catch(e){
+    if(e&&e.code==="conflict"&&hubS.n<4){hubS.n++;hubS.again=true;hubS.msg="تلاش دوباره…"}
+    else{hubS.ok=false;hubS.msg=hubErrMsg(e)}}
+  hubS.busy=false;render();
+  if(hubS.again){hubS.again=false;setTimeout(function(){hubSync("again")},1500+Math.random()*1500)}}
+function hubSchedule(){if(hubApplying||!hubKind())return;clearTimeout(hubS.t);hubS.t=setTimeout(function(){hubSync("change")},15000)}
+function hubInit(){var n=0;(function w(){if(SYNCED||n++>60){hubSync("open");return}setTimeout(w,500)})();
+  clearInterval(hubS.poll);hubS.poll=setInterval(function(){if(!document.hidden&&document.hasFocus&&document.hasFocus())hubSync("poll")},300000);
+  document.addEventListener("visibilitychange",function(){if(document.hidden){clearTimeout(hubS.t);hubSync("hide")}else hubSync("show")});
+  window.addEventListener("pagehide",function(){hubSync("hide")})}
+function hubCardHTML(){var k=hubKind(),h='<h2>🔄 همگام‌سازی بین دستگاه‌ها</h2><div class="card"><p class="small muted" style="margin:0 0 8px">ساعت‌های مطالعه، تیک‌ها و برنامه در یک فایل در GitHub نگه داشته می‌شود. هر دستگاه بعد از هر جلسه آن را می‌خواند، ادغام می‌کند (ساعت‌ها فقط اضافه می‌شوند) و برمی‌گرداند. تایمرِ در حال اجرا و تنظیمات اعلان بین دستگاه‌ها مشترک نیست.</p>';
+  if(!k){h+='<p class="small" style="line-height:1.9;margin:0 0 8px">برای فعال‌سازی در این صفحه یک توکن GitHub بگذار: در GitHub بخش Settings ← Developer settings ← Fine-grained tokens، یک توکن فقط برای مخزن <b class="latin">claude-projects</b> با دسترسی <b class="latin">Contents: Read and write</b> بساز و اینجا بچسبان. توکن فقط در همین مرورگر می‌ماند.</p><input id="hub-tok" type="password" autocomplete="off" placeholder="github_pat_…" style="width:100%;margin:6px 0" class="latin"><div class="row" style="gap:8px;margin-top:6px"><button class="btn primary sm" data-a="hubtok">ذخیره و همگام‌سازی</button><a class="btn ghost sm" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">ساختن توکن</a></div></div>';return h}
+  var last=hubS.last?new Date(hubS.last):null;
+  h+='<div class="hl"><span>روش اتصال</span><b>'+(k==="mcp"?"Claude ← کانکتور GitHub":"توکن GitHub")+'</b></div><div class="hl"><span>آخرین همگام‌سازی</span><b>'+(last?dm(last)+" · "+tfmt(last.getHours()*60+last.getMinutes()):"هنوز نشده")+"</b></div>";
+  if(hubS.msg)h+='<p class="small" style="margin:8px 0;color:'+(hubS.busy?"var(--ink2)":hubS.ok?"var(--ok)":"var(--bad)")+'">'+esc(hubS.msg)+"</p>";
+  h+='<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px"><button class="btn primary sm" data-a="hubsync"'+(hubS.busy?" disabled":"")+'>🔁 همگام‌سازی حالا</button>'+(k==="gh"?'<button class="btn ghost sm" data-a="hubtokdel">حذف توکن</button>':"")+"</div></div>";
+  return h}
+var hubInited=false;function hubInit2(){if(hubInited)return;hubInited=true;hubInit()}
+if(hubKind())hubInit2();
 swInit();render();
 connect();
 })();
