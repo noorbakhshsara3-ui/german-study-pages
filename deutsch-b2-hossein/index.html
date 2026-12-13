@@ -417,6 +417,28 @@ body{background:var(--paper);transition:background-color .6s ease,color .6s ease
 <div id="celebrate" hidden aria-live="polite"></div>
 <div class="toast" id="toast" hidden><div></div></div>
 
+<style id="ax-css">
+.nav .in{grid-template-columns:repeat(8,1fr)}
+.nav button{min-width:0}
+.ax-seg,.ax-nav,.ax-ctl,.ax-tracks{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.ax-nav{justify-content:space-between}
+.ax-h{font-size:14px;margin:18px 0 8px}
+.ax-task,.ax-row{display:flex;gap:10px;width:100%;text-align:start;font:inherit;color:var(--ink);cursor:pointer;margin:0 0 8px}
+.ax-task{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.ax-task.on .ax-tx{opacity:.55}
+.ax-box{flex:none;width:24px;height:24px;border:2px solid var(--ink2);border-radius:7px;display:grid;place-items:center;font-weight:800}
+.ax-tx{flex:1;min-width:0}.ax-tx small{opacity:.65}
+.ax-u{margin-top:4px;line-height:1.9}
+.ax-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.ax-row{flex-wrap:wrap;justify-content:space-between;padding:12px}
+.ax-n p{width:100%;margin:6px 0 0;white-space:pre-wrap}
+.ax-bar{width:100%;height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:4px 0}
+.ax-bar i{display:block;height:100%;background:var(--blue,#2152d0)}
+.ax-card{padding:14px;margin:10px 0}
+.ax-s{font-size:12px;opacity:.75;line-height:1.9}
+.ax-card textarea{width:100%;box-sizing:border-box;margin-top:8px;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit}
+.ax-pick{cursor:pointer;display:inline-block}
+</style>
 <script>
 (function(){
 "use strict";
@@ -1284,7 +1306,7 @@ function screenWeak(M){
   h+=list.length?list.map(weakCard).join(""):'<div class="empty">'+(ui.wf==="open"?"نقطه ضعف بازی نداری.":"چیزی برای نمایش نیست.")+"</div>";
   return h;
 }
-function backupObj(){return{app:"deutsch-b2",v:1,saved:new Date().toISOString(),S:{settings:S.settings,minutes:S.minutes,topics:S.topics,cards:S.cards||{},log:S.log||{},chk:S.chk||{},mocks:S.mocks||[],sess:S.sess||{},man:S.man||{}},W:W.map(function(w){return Object.assign({},w)}),LB:LB}}
+function backupObj(){return{app:"deutsch-b2",v:1,saved:new Date().toISOString(),S:{settings:S.settings,minutes:S.minutes,topics:S.topics,cards:S.cards||{},log:S.log||{},chk:S.chk||{},mocks:S.mocks||[],sess:S.sess||{},man:S.man||{},aux:S.aux||{}},W:W.map(function(w){return Object.assign({},w)}),LB:LB}}
 function backupStats(o){var m=0;var mm=(o.S&&o.S.minutes)||{};for(var i in mm)for(var k in mm[i])m+=+mm[i][k]||0;return{mins:m,weak:(o.W||[]).length}}
 async function doBackup(){
   var txt=JSON.stringify(backupObj(),null,1),name="deutsch-b2-backup-"+ymd(todayD())+".json",dl=null;
@@ -1301,7 +1323,7 @@ function restoreFrom(text){
   if(!o||o.app!=="deutsch-b2"||!o.S||!o.S.settings){toast("این فایل مال اپ Deutsch B2 نیست.");return}
   var st=backupStats(o),when=o.saved?dm(new Date(o.saved))+" "+new Date(o.saved).getFullYear():"نامشخص";
   if(!ask("بازگردانی پشتیبان "+when+"؟\nشامل "+fa(st.mins)+" دقیقه‌ی ثبت‌شده و "+fa(st.weak)+" نقطه ضعف.\nداده‌های فعلی اپ با این پشتیبان جایگزین می‌شوند.",function(){restoreFrom(text)}))return;
-  S=merge(DEFAULT,{settings:o.S.settings,minutes:o.S.minutes||{},topics:o.S.topics||{},cards:o.S.cards||{},log:o.S.log||{},chk:o.S.chk||{},mocks:o.S.mocks||[],sess:o.S.sess||{},man:o.S.man||{}});S.timer=null;pending={};
+  S=merge(DEFAULT,{settings:o.S.settings,minutes:o.S.minutes||{},topics:o.S.topics||{},cards:o.S.cards||{},log:o.S.log||{},chk:o.S.chk||{},mocks:o.S.mocks||[],sess:o.S.sess||{},man:o.S.man||{},aux:o.S.aux||{}});S.timer=null;pending={};
   var newW=(o.W||[]).filter(function(w){return w&&w.id}),ids=newW.map(function(w){return w.id});
   WQ=[];W.forEach(function(w){if(ids.indexOf(w.id)<0)WQ.push({op:"delete",id:w.id})});
   newW.forEach(function(w){var b=Object.assign({},w);delete b.id;WQ.push({op:"set",id:w.id,body:b})});
@@ -2107,11 +2129,11 @@ function render(){
   applySkin();
   var M=model(), main=document.getElementById("main");
   var active=document.activeElement, keep=active&&active.id&&main.contains(active)?{id:active.id,s:active.selectionStart}:null;
-  var html= ui.tab==="today"?screenToday(M): ui.tab==="plan"?screenPlan(M): ui.tab==="lessons"?screenLessons(M): ui.tab==="weak"?screenWeak(M):ui.tab==="coach"?screenCoach(M):ui.tab==="pack"?screenPack(M):screenStats(M);
+  var html= ui.tab==="today"?screenToday(M): ui.tab==="plan"?screenPlan(M): ui.tab==="lessons"?screenLessons(M): ui.tab==="weak"?screenWeak(M):ui.tab==="coach"?screenCoach(M):ui.tab==="pack"?screenPack(M):ui.tab==="aux"?screenAux(M):screenStats(M);
   main.innerHTML=html;
   if(ui.enter){ui.enter=false;main.classList.remove("enter");void main.offsetWidth;main.classList.add("enter");clearTimeout(main._et);main._et=setTimeout(function(){main.classList.remove("enter")},900)}
   if(keep){var el=document.getElementById(keep.id);if(el){el.focus();try{el.setSelectionRange(keep.s,keep.s)}catch(e){}}}
-  document.getElementById("nav").innerHTML=TABS.map(function(t){return'<button data-a="tab" data-t="'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':"")+'><span class="ic" aria-hidden="true">'+t[1]+'</span><span>'+X(t[0])+'</span><span class="bar"></span></button>'}).join("");
+  document.getElementById("nav").innerHTML=TABS.map(function(t){return'<button data-a="tab" data-t="'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':"")+'><span class="ic" aria-hidden="true">'+t[1]+'</span><span>'+(t[2]||X(t[0]))+'</span><span class="bar"></span></button>'}).join("");
   tick(); animateAfter(); if(ui.tab==="today")typeBrief();
 }
 function mmss(sec){sec=Math.max(0,Math.ceil(sec));var m=Math.floor(sec/60),ss=sec%60;return(m>=60?Math.floor(m/60)+":"+String(m%60).padStart(2,"0"):String(m).padStart(2,"0"))+":"+String(ss).padStart(2,"0")}
@@ -2328,7 +2350,7 @@ function hubIsObj(x){return x&&typeof x==="object"&&!Array.isArray(x)}
 function hubCanon(o){if(Array.isArray(o))return"["+o.map(hubCanon).join(",")+"]";if(hubIsObj(o))return"{"+Object.keys(o).sort().map(function(k){return JSON.stringify(k)+":"+hubCanon(o[k])}).join(",")+"}";return JSON.stringify(o===undefined?null:o)}
 function hubStamp(p){if(hubApplying||!p||!p.settings)return;var real=Object.keys(p.settings).some(function(k){return HUBNOISE.indexOf(k)<0});if(real)p.settings._ts=Date.now()}
 /* local state in hub shape (settings kept whole; noisy keys are stripped only when writing the file) */
-function hubSnap(){var s=clone(S);return{S:{minutes:s.minutes||{},log:s.log||{},sess:s.sess||{},chk:s.chk||{},cards:s.cards||{},man:s.man||{},topics:s.topics||{},mocks:s.mocks||[],settings:s.settings||{}},W:applyWQ(clone(W))}}
+function hubSnap(){var s=clone(S);return{S:{minutes:s.minutes||{},log:s.log||{},sess:s.sess||{},chk:s.chk||{},cards:s.cards||{},man:s.man||{},topics:s.topics||{},mocks:s.mocks||[],settings:s.settings||{},aux:s.aux||{}},W:applyWQ(clone(W))}}
 function hubOut(m){var o=clone(m);var st=o.S.settings||{};HUBNOISE.forEach(function(k){if(k!=="_ts")delete st[k]});o.S.settings=st;o.v=1;return o}
 function hubClean(o){if(Array.isArray(o))return o.map(hubClean);if(hubIsObj(o)){var r={};Object.keys(o).forEach(function(k){var v=hubClean(o[k]);if(v===null||(hubIsObj(v)&&!Object.keys(v).length))return;r[k]=v});return r}return o}
 function hubCore(m){var o=hubOut(m);return hubCanon(hubClean({S:o.S,W:o.W}))}
@@ -2347,7 +2369,7 @@ function hubMerge(L,R){
   var la=a.settings||{},lb=b.settings||{},remoteWins=hubIsObj(b.settings)&&(la._ts===undefined||(+lb._ts||0)>(+la._ts||0));
   if(remoteWins){var st=clone(lb);HUBNOISE.forEach(function(k){if(k!=="_ts"&&k in la)st[k]=la[k]});m.settings=st}else m.settings=clone(la);
   var w={};(L.W||[]).concat(R.W||[]).forEach(function(x){if(!x||!x.id)return;var u=w[x.id];if(!u||(+x.status||0)>(+u.status||0))w[x.id]=clone(x)});
-  return{S:m,W:Object.keys(w).map(function(k){return w[k]})}}
+  m.aux=axMerge(a.aux,b.aux);return{S:m,W:Object.keys(w).map(function(k){return w[k]})}}
 /* what must be written locally so that local == merged (only differences) */
 function hubDiff(m,l,delMissing){
   if(hubIsObj(m)){var o=null;Object.keys(m).forEach(function(k){var d=hubDiff(m[k],hubIsObj(l)?l[k]:undefined,delMissing);if(d!==undefined){o=o||{};o[k]=d}});
@@ -2424,6 +2446,71 @@ function hubCardHTML(){var k=hubKind(),h='<h2>🔄 همگام‌سازی بین 
   return h}
 var hubInited=false;function hubInit2(){if(hubInited)return;hubInited=true;hubInit()}
 if(hubKind())hubInit2();
+/* ---------- AUX-BOOKS: کتاب‌های کمکی (جدا از برنامهٔ اصلی و دقیقه‌ها) ---------- */
+var AXD=[{"v":"B1–B6، C2–C7 — ص 17–20، 24–27","g":"P3 — ص 194","h":[["A2 Beziehungsprobleme",10,[5,6]]],"r":"A3 Ein toller Typ — ص 20","b":"Hobbys (ص 66)، Kind der Freundin (ص 51)"},{"v":"K12–K15، K17–K18 — ص 110–113","g":"N1–N4 — ص 142–145","h":[["E1 Zukunftspläne",74,[31,32]]],"r":"I1 Schriftstellerin — ص 96","b":"Ausbildung als Koch (ص 41)"},{"v":"E1–E15 — ص 37–49","g":"O4–O6 — ص 171–172","h":[["B3 Alternativ wohnen",32,[15,16]]],"r":"B1 Wohngemeinschaften — ص 24","b":"Wohnungsanzeige (ص 22)، Wohnungsangebot (ص 26)، Umzugshilfe (ص 62)"},{"v":"J1–J8 — ص 95–100","g":"O13 — ص 180","h":[["F2 Umtausch",92,[39,40]]],"r":"F2 Reklamation — ص 72","b":"Waschmaschine (ص 35)، Hose online (ص 37)، Kamera fehlt (ص 39)"},{"v":"L15–L17، K23–K24 — ص 116، 126–127","g":"N7 — ص 148","h":[["H1 Soziale Netzwerke",124,[52,53]]],"r":"D1 Neue Fernsehserie — ص 46","b":"Handyvertrag (ص 52)"},{"v":"B7–B8، H1–H14 — ص 21–22، 75–83","g":"O14، O23 — ص 181، 190","h":[["A1 Die erste Verabredung",6,[2,3,4]]],"r":"A2 Gutes Benehmen — ص 12","b":"Geburtstag-Einladung (ص 16)، Party absagen (ص 56)"},{"v":"F7–F10 — ص 53–56","g":"N24 — ص 165","h":[["F1 Warm und weich",87,[37,38]]],"r":"H3 Haustiere — ص 93","b":"Auto ausleihen (ص 60)"},{"v":"C1، K16، K19 — ص 23، 112، 114","g":"O11–O12 — ص 177، 179","h":[["E2 Freiwillig",78,[33,34]]],"r":"E2 Konzentration — ص 60","b":"Hochzeitseinladung 2 (ص 19)، Antwort Hochzeit (ص 20)"},{"v":"D1–D12 — ص 28–36","g":"Q1–Q2 — ص 196–197","h":[["C1 Fit in den Tag",42,[17,18]]],"r":"C2 Schach — ص 42","b":"Unfall im Kurs (ص 45)"},{"v":"G14–G23 — ص 68–74","g":"N10–N11 — ص 151–152","h":[["D4 Schneechaos",70,[29,30]]],"r":"H1 Hochwasser — ص 86","b":"Handy kaputt (ص 43)، Reise verschieben (ص 68)"},{"v":"G1–G11 — ص 60–66","g":"N5–N6 — ص 146–147","h":[["G4 Stadtführung",119,[50,51]]],"r":"G2 Wanderung — ص 82","b":"Ausflug planen (ص 31)، Ausflug absagen (ص 33)، Zimmer buchen (ص 74)"},{"v":"K20–K22 — ص 114–115","g":"P1–P2، R2 — ص 192–193، 203","h":[["E3 Personalchef",82,[35,36]]],"r":"I2 Textsorten — ص 99","b":"Kind der Kollegin (ص 49)، Bewerbungsunterlagen (ص 72)"},{"v":"A1–A7 — ص 8–12","g":"O1، R1 — ص 168، 202","h":[["A3 Guter Rat",14,[7,8]],["A4 Ein erfülltes Leben",20,[9,10]]],"r":"A1 Auf der Suche — ص 6","b":"Hochzeitseinladung (ص 17)"},{"v":"A8–A11، J9–J10، G12 — ص 13–14، 16، 67، 101","g":"Q3، Q5 — ص 198، 200","h":[["B1 Konzerte contra Kompost",24,[11,12]],["B2 Nervige Nachbarn",28,[13,14]]],"r":"B2 Beschwerdebrief — ص 32","b":"Deutschkurs (ص 29)"},{"v":"G13، K1–K6 — ص 68، 102–105","g":"O20 — ص 187","h":[["C2 Mehr als ein Hobby?",51,[19,20]],["C3 Regeln beim Fußball",54,[21,22]]],"r":"B3 Hausordnung — ص 35","b":"Stellenbewerbung (ص 58)"},{"v":"K7–K11، F1–F2 — ص 50–51، 106–109","g":"O15–O18 — ص 182–185","h":[["D1 Fernsehprogramm",58,[23,24]]],"r":"C1 Fotowettbewerb — ص 38","b":"Wohnungsanzeige 2 (ص 24)"},{"v":"F3–F6، F11–F13 — ص 51–53، 56–57، 59","g":"O19، O21–O22 — ص 186، 188–189","h":[["D2 Curryhuhn im Park",62,[25,26]]],"r":"D2 Filmkritik — ص 49","b":"Heizung kaputt (ص 27)"},{"v":"F14، I1–I6 — ص 59، 84–88","g":"O7–O10 — ص 174–177","h":[["D3 Filmszene",66,[27,28]]],"r":"D3 Schauspielerin — ص 52","b":"Babysitterin (ص 47)"},{"v":"I7–I13 — ص 90–93","g":"Q0، Q4، N13–N16 — ص 154–157، 195، 199","h":[["F3 Neues Konto",96,[41,42]]],"r":"E1 Zweisprachigkeit — ص 56","b":"Geburtstag der Lehrerin (ص 54)"},{"v":"I14، L1–L6 — ص 94، 117–120","g":"R0، R3–R4، N17–N18 — ص 158–159، 201، 204–205","h":[["F4 Werbung",100,[43]]],"r":"E3 Schulsystem — ص 64","b":"Freund will aufhören (ص 64)"},{"v":"L7–L13 — ص 121–125","g":"S0–S3، O2–O3 — ص 168، 170، 206–208","h":[["G1 Bayram und Schultüte",104,[44,45]]],"r":"F1 Die Wahl — ص 68","b":"Gastfamilie (ص 70)"},{"v":"L14، L18–L20، M1–M3 — ص 126، 128–131","g":"N0، N8–N9 — ص 140، 149–150","h":[["G2 Heimat",110,[46,47]]],"r":"F3 Geldanlagen — ص 75","b":""},{"v":"M4–M10 — ص 131–135","g":"N12، N23، N25 — ص 153، 164، 166","h":[["G3 Ein Lied",114,[48,49]]],"r":"G1 Reiseprospekt — ص 78","b":""},{"v":"M11–M17 — ص 135–138","g":"O0، P0، N19–N22 — ص 160–163، 167، 191","h":[["H2 Kinder am Computer",128,[54,55]]],"r":"H2 Gewalt im Stadion — ص 90","b":""}];
+var AXK={v:["🔤","واژگان",1,"Wortschatz & Grammatik B1"],g:["📘","گرامر",1,"Wortschatz & Grammatik B1"],h:["🎧","شنیدن",1,"Hören & Sprechen B1"],r:["📰","خواندن",0,"Lesen & Schreiben B1"],b:["✉️","نامه",0,"Briefe schreiben A2/B1"]};
+var axUI={view:"day",L:null,draft:{},rate:1,loop:false,track:null};
+var axFiles={},axAudio=new Audio(),axNoteT=0;
+function axE(k){return(S.aux||{})[k]}
+function axVal(k){var e=axE(k);return e?e.v:0}
+function axSet(k,v){var o={};o[k]={v:v,t:Date.now()};patch({aux:o})}
+function axMerge(a,b){var o={},A=a||{},B=b||{};Object.keys(A).concat(Object.keys(B)).forEach(function(k){var x=A[k],y=B[k];o[k]=clone(!x?y:!y?x:((+y.t||0)>(+x.t||0)?y:x))});return o}
+function axAuto(M){try{var n=lessonInfo(pkBaseDay(M).today.n).num;if(n>=1&&n<=24)return n}catch(e){}return 9}
+function axKinds(L){return["v","g","h","r","b"].filter(function(k){var d=AXD[L-1][k];return d&&d.length})}
+function axProg(L){var ks=axKinds(L),d=ks.filter(function(k){return axVal(L+k)}).length;return{d:d,t:ks.length,p:Math.round(100*d/ks.length)}}
+function axBar(p){return'<div class="ax-bar"><i style="width:'+p+'%"></i></div>'}
+function axTask(L,k){
+  var m=AXK[k],d=AXD[L-1][k],on=!!axVal(L+k);
+  var body=k==="h"?d.map(function(u){return'<div class="ax-u"><span class="ax-ltr">'+esc(u[0])+'</span><div>ص '+fa(u[1])+" · Track "+u[2].map(function(n){return fa(n)}).join("، ")+"</div></div>"}).join(""):'<div class="ax-u">'+esc(d)+"</div>";
+  return'<button class="ax-task'+(on?" on":"")+'" data-ax="tick" data-k="'+L+k+'" aria-pressed="'+on+'"><span class="ax-box">'+(on?"✓":"")+'</span><span class="ax-tx"><b>'+m[0]+" "+m[1]+'</b> <small class="ax-ltr">'+m[3]+"</small>"+body+"</span></button>"}
+function axPlayer(L){
+  var tr=[];AXD[L-1].h.forEach(function(u){tr=tr.concat(u[2])});
+  var h='<div class="card ax-card"><b>🎧 پخش‌کنندهٔ این درس</b><p class="ax-s">فایل‌های MP3 کتاب را از همین دستگاه انتخاب کن (می‌توانی همه را با هم بدهی). فایل‌ها جایی آپلود نمی‌شوند.</p><label class="btn ghost sm ax-pick">📂 انتخاب فایل‌ها<input id="ax-files" type="file" accept="audio/*,.mp3" multiple hidden></label><div class="ax-tracks">';
+  h+=tr.map(function(n){var have=!!axFiles[n];return'<button class="btn sm '+(axUI.track===n?"primary":"ghost")+'" data-ax="play" data-n="'+n+'"'+(have?"":" disabled")+">"+(axUI.track===n&&!axAudio.paused?"⏸":"▶")+" Track "+fa(n)+"</button>"}).join("")+"</div>";
+  h+='<div class="ax-ctl"><button class="btn ghost sm" data-ax="back">⏪ ۵ ثانیه</button><button class="btn ghost sm" data-ax="rate">سرعت '+fa(axUI.rate)+'×</button><button class="btn '+(axUI.loop?"primary":"ghost")+' sm" data-ax="loop">🔁 تکرار</button><span id="ax-time" class="ax-ltr"></span></div></div>';
+  return h}
+function axNote(L){
+  var v=axUI.draft[L]!=null?axUI.draft[L]:(axVal("n"+L)||"");
+  return'<div class="card ax-card"><b>📝 غلط‌ها و یادداشت درس '+fa(L)+'</b><textarea id="ax-note" data-l="'+L+'" rows="4" placeholder="مثلاً: N11 جمله ۳ — hätte + Partizip II">'+esc(v)+"</textarea></div>"}
+function screenAux(M){
+  var auto=axAuto(M),L=axUI.L||auto,i,h="";
+  var all=0,done=0;for(i=1;i<=24;i++){var p=axProg(i);all+=p.t;done+=p.d}
+  h+='<div class="greet"><span class="chip">🧩 کتاب‌های کمکی</span><span>'+fa(done)+" از "+fa(all)+" تمرین</span></div>";
+  h+='<div class="ax-seg">'+[["day","امروز"],["all","درس‌ها"],["notes","غلط‌ها"]].map(function(x){return'<button class="btn sm '+(axUI.view===x[0]?"primary":"ghost")+'" data-ax="view" data-v="'+x[0]+'">'+x[1]+"</button>"}).join("")+"</div>";
+  if(axUI.view==="all"){
+    for(i=1;i<=24;i++){var q=axProg(i);h+='<button class="card ax-row" data-ax="open" data-l="'+i+'"><b>درس '+fa(i)+(i===auto?" · الان":"")+"</b><span>"+fa(q.d)+" / "+fa(q.t)+"</span>"+axBar(q.p)+"</button>"}
+    return h}
+  if(axUI.view==="notes"){
+    var any=false;for(i=1;i<=24;i++){var t=axVal("n"+i);if(t){any=true;h+='<button class="card ax-row ax-n" data-ax="open" data-l="'+i+'"><b>درس '+fa(i)+'</b><p dir="auto">'+esc(t)+"</p></button>"}}
+    return h+(any?"":'<div class="card ax-card">هنوز غلطی ثبت نکرده‌ای. زیر هر درس بنویس تا روز سبک مرورشان کنی.</div>')}
+  h+='<div class="ax-nav"><button class="btn ghost sm" data-ax="step" data-d="-1"'+(L<=1?" disabled":"")+'>‹ قبلی</button><b>درس '+fa(L)+(L===auto?" (درس امروز)":"")+'</b><button class="btn ghost sm" data-ax="step" data-d="1"'+(L>=24?" disabled":"")+">بعدی ›</button></div>";
+  h+=axBar(axProg(L).p);
+  h+='<h3 class="ax-h">مهم — روزی ۳۰ تا ۴۰ دقیقه، بعد از منشن</h3>'+["v","g","h"].map(function(k){return axTask(L,k)}).join("")+axPlayer(L);
+  h+='<h3 class="ax-h">اگر وقت ماند — روز سبک</h3>'+axKinds(L).filter(function(k){return!AXK[k][2]}).map(function(k){return axTask(L,k)}).join("");
+  h+=axNote(L);
+  h+='<p class="ax-s">وقت کم آمد؟ تمرین کمکی را حذف کن، نه درس منشن را. پاسخ‌ها در انتهای خود کتاب‌هاست.'+(L>=13&&L<=15?" واژگان، شنیدن و خواندنِ این درس فقط تا حدی هم‌موضوع‌اند.":"")+(L===15?" برای sowohl … als auch در این کتاب تمرینی نیست؛ O20 فقط مرور حرف‌ربط‌هاست.":"")+"</p>";
+  return h}
+function axPaintTime(){var e=document.getElementById("ax-time");if(e&&axUI.track!=null)e.textContent=mmss(axAudio.currentTime)+" / "+mmss(axAudio.duration||0)}
+axAudio.addEventListener("timeupdate",axPaintTime);
+["play","pause","ended"].forEach(function(n){axAudio.addEventListener(n,function(){if(ui.tab==="aux")render()})});
+function axTrackNo(name){var s=name.replace(/\.[a-z0-9]+$/i,""),m=s.match(/track\D{0,3}(\d{1,2})/i);if(m)return+m[1];var a=s.replace(/[AB][12]/gi," ").match(/\d+/g);return a?+a[a.length-1]:0}
+function axSaveNote(L){clearTimeout(axNoteT);var v=axUI.draft[L];if(v==null||v===(axVal("n"+L)||""))return;axSet("n"+L,v)}
+document.addEventListener("input",function(ev){var t=ev.target;if(t.id!=="ax-note")return;var L=+t.dataset.l;axUI.draft[L]=t.value;clearTimeout(axNoteT);axNoteT=setTimeout(function(){axSaveNote(L)},1500)});
+document.addEventListener("change",function(ev){var t=ev.target;
+  if(t.id==="ax-note"){axSaveNote(+t.dataset.l);return}
+  if(t.id==="ax-files"){var c=0,bad=[];Array.prototype.forEach.call(t.files,function(f){var n=axTrackNo(f.name);if(n>=1&&n<=55){if(axFiles[n])URL.revokeObjectURL(axFiles[n]);axFiles[n]=URL.createObjectURL(f);c++}else bad.push(f.name)});toast(c?fa(c)+" فایل آمادهٔ پخش شد":"شمارهٔ Track از نام فایل پیدا نشد");render()}});
+document.addEventListener("click",function(ev){
+  var t=ev.target.closest("[data-ax]");if(!t)return;var a=t.dataset.ax,M;
+  if(a==="tick"){axSet(t.dataset.k,axVal(t.dataset.k)?0:1);return}
+  if(a==="view"){axUI.view=t.dataset.v;render();return}
+  if(a==="open"){axUI.L=+t.dataset.l;axUI.view="day";render();window.scrollTo(0,0);return}
+  if(a==="step"){M=model();axUI.L=Math.max(1,Math.min(24,(axUI.L||axAuto(M))+(+t.dataset.d)));render();return}
+  if(a==="play"){var n=+t.dataset.n;if(!axFiles[n])return;if(axUI.track===n){if(axAudio.paused)axAudio.play();else axAudio.pause()}else{axUI.track=n;axAudio.src=axFiles[n];axAudio.playbackRate=axUI.rate;axAudio.loop=axUI.loop;axAudio.play()}render();return}
+  if(a==="back"){axAudio.currentTime=Math.max(0,axAudio.currentTime-5);return}
+  if(a==="rate"){axUI.rate=axUI.rate===1?0.85:axUI.rate===0.85?0.7:1;axAudio.playbackRate=axUI.rate;render();return}
+  if(a==="loop"){axUI.loop=!axUI.loop;axAudio.loop=axUI.loop;render();return}
+});
+TABS.splice(3,0,["aux","🧩","کمکی"]);
 swInit();render();
 connect();
 })();
