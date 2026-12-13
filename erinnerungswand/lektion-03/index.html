@@ -1,4 +1,153 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><script id="bksync">/* BKSYNC: syncs the booklets' localStorage (progress, notes, night review, Hören) through one JSON file in GitHub. */
+(function(){
+"use strict";
+if(window.__bksync)return;window.__bksync=1;
+var PFX="menschen_b1_1_",TSKEY="menschen_bksync_ts",TOK="deutsch-b2-hubtoken",
+    CFG={owner:"noorbakhshsara3-ui",repo:"claude-projects",path:"sync/hossein-booklets.json",ref:"main"};
+var LS;try{LS=window.localStorage;LS.getItem("x")}catch(e){return}
+var tgt=(typeof Storage!=="undefined"&&LS instanceof Storage)?Storage.prototype:LS;
+var oSet=tgt.setItem,oRem=tgt.removeItem,oGet=tgt.getItem;
+if(typeof oSet!=="function"||typeof oRem!=="function"||typeof oGet!=="function")return;
+function wrap(n,f){try{Object.defineProperty(tgt,n,{value:f,writable:true,configurable:true,enumerable:false})}catch(e){}}
+function rd(k){try{return oGet.call(LS,k)}catch(e){return null}}
+function wr(k,v){try{oSet.call(LS,k,v)}catch(e){}}
+var EXCL=/(_voice|_rate|_layout|_theme|_tab|_memauto|_hoeren_rate)$|eleven|apikey|secret|token/i;
+function sync_key(k){return typeof k==="string"&&k.indexOf(PFX)===0&&!EXCL.test(k)}
+var ts={};try{ts=JSON.parse(rd(TSKEY)||"{}")||{}}catch(e){ts={}}
+function saveTs(){wr(TSKEY,JSON.stringify(ts))}
+var applying=false,S={busy:false,state:"idle",msg:"",last:0,t:0,again:false,n:0,changed:false,n2:0},born=Date.now(),touched=0;
+wrap("setItem",function(k,v){oSet.call(this,k,v);if(this===LS&&!applying&&sync_key(k)){ts[k]=Date.now();saveTs();touched=Date.now();sched()}});
+wrap("removeItem",function(k){oRem.call(this,k);if(this===LS&&!applying&&sync_key(k)){ts[k]=Date.now();saveTs();touched=Date.now();sched()}});
+["pointerdown","keydown","touchstart"].forEach(function(e){document.addEventListener(e,function(){touched=Date.now()},true)});
+function tok(){return rd(TOK)||""}
+function kind(){return(window.claude&&typeof window.claude.use==="function")?"mcp":(tok()?"gh":"")}
+function jx(x){if(typeof x==="string"){try{return JSON.parse(x)}catch(e){}}return x}
+function fnode(o,fn,d){d=d||0;o=jx(o);if(!o||typeof o!=="object"||d>9)return null;if(!Array.isArray(o)&&fn(o))return o;var ks=Object.keys(o);for(var i=0;i<ks.length;i++){var r=fnode(o[ks[i]],fn,d+1);if(r)return r}return null}
+function etext(res){var n=fnode(res,function(x){return x.successful===false||(x.error&&typeof x.error==="string")});return n?String(n.error||n.message||"error"):""}
+async function mcpCall(slug,args){var mcp=await window.claude.use("mcp");if(!mcp)throw{code:"unavailable"};
+  var res=await mcp.callTool("Composio","COMPOSIO_MULTI_EXECUTE_TOOL",{tools:[{tool_slug:slug,arguments:args}],sync_response_to_workbench:false});
+  return res&&res.payload!==undefined?res.payload:res}
+function isObj(x){return x&&typeof x==="object"&&!Array.isArray(x)}
+function jp(s){try{return JSON.parse(s)}catch(e){return undefined}}
+function prim(a){return a.every(function(x){return x===null||typeof x!=="object"})}
+function uni(a,b){var o=[],seen={};a.concat(b).forEach(function(x){var k=typeof x+":"+x;if(!seen[k]){seen[k]=1;o.push(x)}});if(o.every(function(x){return typeof x==="number"}))o.sort(function(p,q){return p-q});else o.sort(function(p,q){return String(typeof p+p)<String(typeof q+q)?-1:1});return o}
+/* generic merge of two JSON values; lt/rt are the key timestamps (LWW fallback for leaves) */
+function jm(a,b,lt,rt){
+  if(a===undefined)return b;if(b===undefined)return a;
+  if(isObj(a)&&isObj(b)){var o={};Object.keys(a).concat(Object.keys(b)).forEach(function(k){if(k in o)return;o[k]=jm(a[k],b[k],lt,rt)});return o}
+  if(Array.isArray(a)&&Array.isArray(b)&&prim(a)&&prim(b))return uni(a,b);
+  if(typeof a==="number"&&typeof b==="number")return Math.max(a,b);
+  if(typeof a==="boolean"&&typeof b==="boolean")return a||b;
+  return rt>lt?b:a}
+function canon(v){if(Array.isArray(v))return"["+v.map(canon).join(",")+"]";if(isObj(v))return"{"+Object.keys(v).sort().map(function(k){return JSON.stringify(k)+":"+canon(v[k])}).join(",")+"}";return JSON.stringify(v)}
+function same(a,b){if(a===b)return true;if(a==null||b==null)return false;var x=jp(a),y=jp(b);return x!==undefined&&y!==undefined&&canon(x)===canon(y)}
+function blank(s){return s==null||String(s).trim()===""}
+function merge(key,lv,rv,lt,rt){
+  if(blank(lv)&&blank(rv))return lv===null&&rv!==null?rv:lv;
+  if(blank(lv)&&!blank(rv)&&/_wtxt_|_hoeren_txt_/.test(key))return rv;
+  if(blank(rv)&&!blank(lv)&&/_wtxt_|_hoeren_txt_/.test(key))return lv;
+  if(lv===rv)return lv;
+  if(lv===null)return(rv===null)?null:(/_wtxt_|_wtask$|_hoeren_times$|_hoeren_plan$|_hoeren_txt_|_night_sess/.test(key)&&lt>rt)?null:rv;
+  if(rv===null)return(/_wtxt_|_wtask$|_hoeren_times$|_hoeren_plan$|_hoeren_txt_|_night_sess/.test(key)&&rt>lt)?null:lv;
+  var lww=/_wtxt_|_wtask$|_hoeren_times$|_hoeren_plan$|_hoeren_txt_|_night_sess/.test(key);
+  if(lww)return rt>lt?rv:lv;
+  var a=jp(lv),b=jp(rv);if(a===undefined||b===undefined)return rt>lt?rv:lv;
+  if(/_mem_v1$/.test(key)&&Array.isArray(a)&&Array.isArray(b)){
+    var m={},o=[];a.concat(b).forEach(function(x){if(!x||!x.k)return;var u=m[x.k];if(!u||(+x.u||+x.ts||0)>(+u.u||+u.ts||0))m[x.k]=x});
+    Object.keys(m).forEach(function(k){o.push(m[k])});o.sort(function(p,q){return(q.ts||0)-(p.ts||0)});return canon(o)}
+  return canon(jm(a,b,lt,rt))}
+function b64e(s){return btoa(unescape(encodeURIComponent(s)))}
+function b64d(s){return decodeURIComponent(escape(atob(String(s).replace(/\s+/g,""))))}
+var API="https://api.github.com/repos/"+CFG.owner+"/"+CFG.repo+"/contents/"+CFG.path;
+async function get(){
+  if(kind()==="mcp"){var pay=await mcpCall("GITHUB_GET_REPOSITORY_CONTENT",{owner:CFG.owner,repo:CFG.repo,path:CFG.path,ref:CFG.ref});
+    var node=fnode(pay,function(x){return typeof x.sha==="string"&&typeof x.content==="string"&&x.content.length>0});
+    if(node)return{sha:node.sha,data:JSON.parse(b64d(node.content))};
+    var er=etext(pay);if(/404|not found/i.test(er))return{sha:"",data:null};
+    throw{code:"tool",message:er||"پاسخ نامعتبر"}}
+  var r=await fetch(API+"?ref="+CFG.ref,{headers:{Authorization:"Bearer "+tok(),Accept:"application/vnd.github+json"},cache:"no-store"});
+  if(r.status===404)return{sha:"",data:null};
+  if(r.status===401||r.status===403)throw{code:"auth"};
+  if(!r.ok)throw{code:"http",status:r.status};
+  var j=await r.json();
+  if(j.content)return{sha:j.sha,data:JSON.parse(b64d(j.content))};
+  var r2=await fetch(API+"?ref="+CFG.ref,{headers:{Authorization:"Bearer "+tok(),Accept:"application/vnd.github.raw+json"},cache:"no-store"});
+  if(!r2.ok)throw{code:"http",status:r2.status};return{sha:j.sha,data:JSON.parse(await r2.text())}}
+async function put(obj,sha){
+  if(kind()==="mcp"){var a={owner:CFG.owner,repo:CFG.repo,path:CFG.path,message:"Booklets sync "+new Date().toISOString().slice(0,16),content:b64e(JSON.stringify(obj)),branch:CFG.ref};if(sha)a.sha=sha;
+    var pay=await mcpCall("GITHUB_CREATE_OR_UPDATE_FILE_CONTENTS",a),er=etext(pay);
+    if(er){if(/409|422|sha|conflict/i.test(er))throw{code:"conflict"};throw{code:"tool",message:er}}return}
+  var body={message:"Booklets sync "+new Date().toISOString().slice(0,16),content:b64e(JSON.stringify(obj)),branch:CFG.ref};if(sha)body.sha=sha;
+  var r=await fetch(API,{method:"PUT",headers:{Authorization:"Bearer "+tok(),Accept:"application/vnd.github+json","Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(r.status===401||r.status===403)throw{code:"auth"};if(r.status===409||r.status===422)throw{code:"conflict"};if(!r.ok)throw{code:"http",status:r.status}}
+function errMsg(e){var c=e&&e.code;
+  if(c==="auth")return"توکن معتبر نیست یا دسترسی ندارد.";
+  if(c==="http")return"GitHub خطای "+(e.status||"")+" داد.";
+  if(c==="unavailable")return"اتصال GitHub (Composio) در Claude فعال نیست؛ اجازه بده.";
+  if(c==="tool")return"خطا: "+String(e.message||"").slice(0,100);
+  if(e&&e.code&&/not_granted|capability|server_not_connected|blocked/.test(e.code))return"اتصال GitHub در Claude تأیید نشده؛ اجازه بده.";
+  return"همگام‌سازی انجام نشد."}
+function localKeys(){var o=[];try{for(var i=0;i<LS.length;i++){var k=LS.key(i);if(sync_key(k))o.push(k)}}catch(e){}return o}
+async function run(why){
+  if(!kind()){ui();return}
+  if(S.busy){S.again=true;return}
+  if(navigator.onLine===false)return;
+  clearTimeout(S.t);S.busy=true;S.state="busy";S.msg="";ui();
+  var chg=false;
+  try{
+    var r=await get(),remote=(r.data&&r.data.k)||{},keys={},pushNeeded=!r.data;
+    localKeys().concat(Object.keys(remote)).forEach(function(k){keys[k]=1});
+    var out={},now=Date.now();
+    Object.keys(keys).forEach(function(k){
+      var lv=rd(k),lt=lv==null&&ts[k]===undefined?0:(ts[k]||1),R=remote[k],rv=R?(R.v==null?null:R.v):null,rt=R?(R.t||0):0;
+      if(lv==null&&ts[k]===undefined&&!R)return;
+      var m=merge(k,lv,rv,lt,rt);
+      if(!same(m,lv)){applying=true;try{if(m===null)oRem.call(LS,k);else oSet.call(LS,k,m)}finally{applying=false}ts[k]=Math.max(lt,rt)||now;chg=true}
+      if(!same(m,rv)){out[k]={v:m,t:(same(m,lv)&&lt>rt)?lt:now};pushNeeded=true;if(!same(m,lv))ts[k]=out[k].t}
+      else{out[k]=R||{v:m,t:rt}}
+      if(!out[k])out[k]=R;
+    });
+    Object.keys(remote).forEach(function(k){if(!out[k])out[k]=remote[k]});
+    saveTs();
+    if(pushNeeded){await put({v:1,at:now,k:out},r.sha)}
+    S.state="ok";S.last=Date.now();S.n=0;S.msg="";
+    if(chg)changed(why)
+  }catch(e){
+    if(e&&e.code==="conflict"&&S.n<4){S.n++;S.again=true;S.state="busy"}
+    else{S.state="err";S.msg=errMsg(e)}
+  }
+  S.busy=false;ui();
+  if(S.again){S.again=false;setTimeout(function(){run("again")},1500+Math.random()*1500)}}
+function changed(why){
+  /* the page keeps its own copy in memory, so it must reload to show the merged data */
+  var idle=Date.now()-touched>20000&&Date.now()-born<60000&&(why==="open");
+  var last=0;try{last=+(sessionStorage.getItem("bksync_rl")||0)}catch(e){}
+  if(idle&&Date.now()-last>90000){try{sessionStorage.setItem("bksync_rl",String(Date.now()))}catch(e){}try{location.reload()}catch(e){S.changed=true}return}
+  S.changed=true}
+function sched(){if(applying||!kind())return;clearTimeout(S.t);S.t=setTimeout(function(){run("change")},15000)}
+/* ---- tiny status badge ---- */
+var el;
+function ui(){
+  if(!document.body)return;
+  if(!el){el=document.createElement("div");el.id="bksync-badge";
+    el.style.cssText="position:fixed;left:8px;bottom:8px;z-index:2147483000;font:12px/1.4 Tahoma,sans-serif;background:rgba(30,58,52,.88);color:#fff;border-radius:14px;padding:5px 10px;cursor:pointer;direction:rtl;opacity:.82;max-width:70vw";
+    el.addEventListener("click",onclick);document.body.appendChild(el);
+    var st=document.createElement("style");st.textContent="@media print{#bksync-badge{display:none!important}}";document.head.appendChild(st)}
+  var t=!kind()?"🔄 همگام‌سازی: توکن را بگذار":S.changed?"🔄 داده‌ی تازه رسید — بزن تا صفحه تازه شود":S.state==="busy"?"🔄 در حال همگام‌سازی…":S.state==="err"?"⚠️ "+S.msg:S.state==="ok"?"🔄 همگام ✓":"🔄 همگام‌سازی";
+  el.textContent=t}
+function onclick(){
+  if(!kind()){var v=window.prompt("توکن GitHub (github_pat_…) را بچسبان. فقط در همین مرورگر می‌ماند:");if(v&&v.trim()){wr(TOK,v.trim());run("manual")}return}
+  if(S.changed){location.reload();return}
+  run("manual")}
+function init(){ui();
+  if(kind())setTimeout(function(){run("open")},1500);
+  setInterval(function(){if(!document.hidden&&kind())run("poll")},300000);
+  document.addEventListener("visibilitychange",function(){if(document.hidden){if(kind()){clearTimeout(S.t);run("hide")}}else if(kind())run("show")});
+  window.addEventListener("pagehide",function(){if(kind())run("hide")})}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+window.__bksyncRun=run;
+})();
+</script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Erinnerungswand Lektion 3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=JetBrains+Mono:wght@400;600&family=Karla:wght@400;600;700&family=Vazirmatn:wght@400;600;700&display=swap">
