@@ -4,7 +4,7 @@ Self-contained HTML study pages for learning German (Menschen course). Open the
 root `index.html` for the overview, or any `index.html` inside a folder.
 
 - `deutsch-b2-hossein/` – Deutsch B2 study plan app, with the progress saved so far (study minutes, cards, weak points, lesson notes) as the starting data
-- `menschen-a1-2/` – Menschen A1.2 lesson collection (lessons 13–24)
+- `menschen-a1-2/` – Menschen A1.2 lesson collection (lessons 13–24). Lessons 13–16 have the 🎧 Hören tab; the audio files are in `menschen-a1-2/audio/` (loaded relative to `index.html`, so keep the folder next to it)
 - `vocab-thematisch/` – thematic vocabulary
 - `erinnerungswand/` – Menschen B1.1 lessons 2–15: `Menschen_B1-1_Alle_Lektionen_2-15.html` is the combined hub with all lessons (`index.html` redirects to it); each lesson is also in `lektion-02 … 15/`. Lessons 7 and 9 have the 🎧 Hören tab (audio in `lektion-07/audio/`, `lektion-09/audio/` and `audio/`, shared by the hub)
 - `lektion-23-erklaerfilm/` – Lektion 23 explainer
